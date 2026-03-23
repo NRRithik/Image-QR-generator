@@ -1,154 +1,143 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Image QR Generator</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Image QR Generator</title>
 
-    <style>
-        *{
-            margin:0;
-            padding:0;
-            font-family:sans-serif;
-            box-sizing:border-box;
-        }
+<style>
+*{
+    margin: 0;
+    padding: 0;
+    font-family: 'poppins',sans-serif;
+    box-sizing: border-box;
+} 
 
-        body{
-            background:black;
-        }
+body{
+    background-color: black;
+}
 
-        body.dark-theme{
-            background:white;
-            color:black;
-        }
+.container{
+    width: 400px;
+    padding: 25px 35px;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%,-50%);
+    background: #fff;
+    border-radius: 10px;
+}
 
-        .container{
-            width:400px;
-            padding:25px 35px;
-            position:absolute;
-            top:50%;
-            left:50%;
-            transform:translate(-50%,-50%);
-            background:#fff;
-            border-radius:10px;
-        }
+.container p{
+    font-weight: 600;
+    font-size: 15px;
+}
 
-        input{
-            width:100%;
-            height:50px;
-            margin:10px 0 20px;
-        }
+.container input{
+    width: 100%;
+    margin: 20px 0;
+}
 
-        button{
-            width:100%;
-            height:50px;
-            background:#494eea;
-            color:#fff;
-            border-radius:5px;
-            cursor:pointer;
-            margin:10px 0;
-        }
+.container button{
+    width: 100%;
+    height: 50px;
+    background: #494eea;
+    color: #fff;
+    border-radius: 5px;
+    cursor: pointer;
+}
 
-        #imgBox{
-            width:200px;
-            max-height:0;
-            overflow:hidden;
-            transition:1s;
-            margin:auto;
-        }
+#imgBox{
+    width: 200px;
+    max-height: 0;
+    transition: max-height 1s;
+}
 
-        #imgBox img{
-            width:100%;
-            padding:10px;
-        }
+#imgBox img{
+    width: 100%;
+    padding: 10px;
+}
 
-        #imgBox.show-img{
-            max-height:300px;
-            border:1px solid #ccc;
-        }
-
-        .btn{
-            margin-top:20px;
-            text-align:center;
-        }
-    </style>
+#imgBox.show-img{
+    max-height: 300px;
+    margin: 10px auto;
+    border: 1px solid #d1d1d1;
+}
+</style>
 </head>
 
 <body>
 
 <div class="container">
-    <p>Upload your image</p>
+    <p>Upload your image</p><br>
 
     <input type="file" id="imageInput" accept="image/*">
 
     <div id="imgBox">
-        <img id="qrImage">
+        <img src="" id="qrImage">
     </div>
 
-    <button onclick="generateQR()">Generate QR Code</button>
-</div>
-
-<div class="btn">
-    <button id="switch">Switch Theme</button>
+    <button onclick="uploadAndGenerate()">Generate QR Code</button>
 </div>
 
 <script>
-const CLOUD_NAME = "dhyibasb7";
+const CLOUD_NAME = "dhyibasb7"; // 🔥 replace this
 const UPLOAD_PRESET = "my_unsigned_preset";
 
-const imageInput = document.getElementById("imageInput");
-const qrImage = document.getElementById("qrImage");
-const imgBox = document.getElementById("imgBox");
+let imgBox = document.getElementById('imgBox');
+let qrImage = document.getElementById('qrImage');
+let imageInput = document.getElementById('imageInput');
 
-const Switch = document.getElementById('switch');
-const body = document.body;
+async function uploadAndGenerate() {
+    const file = imageInput.files[0];
 
-Switch.addEventListener('click', () => {
-    body.classList.toggle('dark-theme');
-});
+    if (!file) {
+        alert("❌ Please select an image");
+        return;
+    }
 
-let uploadedImageURL = "";
+    // ✅ 10MB validation
+    const MAX_SIZE = 10 * 1024 * 1024;
 
-// 🔥 Upload image to Cloudinary
-imageInput.addEventListener("change", async function () {
-    const file = this.files[0];
-    if (!file) return;
+    if (file.size > MAX_SIZE) {
+        alert("❌ Max file size is 10MB");
+        return;
+    }
 
+    // ✅ Upload to Cloudinary
     const formData = new FormData();
     formData.append("file", file);
     formData.append("upload_preset", UPLOAD_PRESET);
 
     try {
-        const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, {
-            method: "POST",
-            body: formData
-        });
+        const res = await fetch(
+            `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,
+            {
+                method: "POST",
+                body: formData
+            }
+        );
 
         const data = await res.json();
 
-        uploadedImageURL = data.secure_url;
+        if (!data.secure_url) {
+            alert("❌ Upload failed");
+            return;
+        }
 
-        alert("✅ Image uploaded successfully!");
-        console.log("Image URL:", uploadedImageURL);
+        const imageURL = data.secure_url;
+
+        console.log("Image URL:", imageURL);
+
+        // ✅ Generate QR
+        qrImage.src = "https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=" + imageURL;
+
+        imgBox.classList.add("show-img");
 
     } catch (err) {
-        alert("❌ Upload failed");
         console.error(err);
+        alert("❌ Error uploading image");
     }
-});
-
-// 🔥 Generate QR using URL
-function generateQR() {
-    if (!uploadedImageURL) {
-        alert("Upload image first ❌");
-        return;
-    }
-
-    qrImage.src =
-        "https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=" +
-        encodeURIComponent(uploadedImageURL);
-
-    imgBox.classList.add("show-img");
 }
 </script>
 
